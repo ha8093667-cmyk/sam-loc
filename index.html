@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Sâm lốc sân đình</title>
-<meta name="claude:search" content="Game đánh bài Sâm lốc (sâm lốc, xâm lốc) 4 người, chơi online theo bàn hoặc một mình với máy. Tạo nhân vật chibi, tạo bàn, báo sâm, chặt heo, tính tiền won ảo, chat nhanh, mở nhạc nền từ máy mình. Hình vẽ làng quê cỏ xanh, bàn gỗ, gợi lại game Java trên điện thoại đời cũ.">
+<meta name="claude:search" content="Game đánh bài Sâm lốc (sâm lốc, xâm lốc) cho bàn 2, 3 hoặc 4 người, chơi online theo bàn hoặc một mình với máy. Tạo nhân vật chibi, tạo bàn, báo sâm, chặt heo, tính tiền won ảo, chat nhanh, mở nhạc nền từ máy mình. Hình vẽ làng quê cỏ xanh, bàn gỗ, gợi lại game Java trên điện thoại đời cũ.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -94,7 +94,7 @@ ul{margin:8px 0;padding-left:20px}
 <main id="lobby"><div class="wrap"><h1>Sâm lốc sân đình</h1><p class="sub">Rủ bạn vào bàn, ai hết bài trước thì ăn.</p>
 <div class="cols"><section class="box"><h2>Nhân vật</h2><svg id="pv" viewBox="0 0 100 110"></svg>
 <label for="nm">Tên</label><input id="nm" maxlength="12" autocomplete="off"><div class="opts" id="opts"></div><p class="note"><b id="xu"></b></p></section>
-<section class="box"><h2>Chọn bàn</h2><label for="stake">Mức cược mỗi lá</label><select id="stake"><option value="100">₩100</option><option value="500">₩500</option><option value="1000">₩1.000</option></select>
+<section class="box"><h2>Chọn bàn</h2><label for="mx4">Số người trong bàn</label><select id="mx4" style="margin-bottom:8px"><option value="2">2 người</option><option value="3">3 người</option><option value="4">4 người</option></select><label for="stake">Mức cược mỗi lá</label><select id="stake"><option value="100">₩100</option><option value="500">₩500</option><option value="1000">₩1.000</option></select>
 <div class="row" style="margin:10px 0"><button class="go" id="fast" disabled>Vào nhanh</button><button id="mk" disabled>Tạo bàn online</button><button id="solo">Chơi với máy</button></div>
 <form class="row" id="jf"><input id="code" inputmode="numeric" maxlength="4" placeholder="Mã bàn 4 số" aria-label="Mã bàn" style="flex:1 1 120px"><button id="jb" disabled>Vào bàn</button></form>
 <p class="note" id="net" role="status">Đang kết nối online…</p><div id="rooms"></div></section></div>
@@ -188,10 +188,10 @@ function white(h){const r=h.map(rk),c=Array(13).fill(0);r.forEach(x=>c[x]++);con
 /* ---------- chủ bàn điều khiển ván ---------- */
 const BN=['Tí Sún','Mơ','Bờm','Cô Tấm','Tèo','Na'];let S=null,isHost=false,solo=false,room=null,lob=null,me=-1,myPeer='me',seen={};
 const bot=n=>({p:null,n:BN[n%6],a:[n%4,(n*2+1)%5,(n+2)%6,n%4],c:20000});
-function fresh(stake){return{v:0,ep:1,ph:'wait',stake,bots:0,seats:[null,null,null,null],h:[[],[],[],[]],t:0,tb:null,old:null,ps:[0,0,0,0],pl:[0,0,0,0],bd:[0,0,0,0],sam:-1,dl:[0,0,0,0],last:-1,msg:'',res:null}}
+function fresh(stake){return{max:P.max,v:0,ep:1,ph:'wait',stake,bots:0,seats:[null,null,null,null],h:[[],[],[],[]],t:0,tb:null,old:null,ps:[0,0,0,0],pl:[0,0,0,0],bd:[0,0,0,0],sam:-1,dl:[0,0,0,0],last:-1,msg:'',res:null}}
 function pay(a,b,u){const x=Math.min(u*S.stake,S.seats[a].c);S.seats[a].c-=x;S.seats[b].c+=x;S.dl[a]-=x;S.dl[b]+=x;return x}
 function deal(){const d=Array.from({length:52},(_,i)=>i);for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
- if(S.bots)S.seats.forEach((x,i)=>{if(!x)S.seats[i]=bot(i+(Math.random()*6|0))});else S.seats.forEach((x,i)=>{if(x&&!x.p)S.seats[i]=null});
+ if(S.bots)S.seats.forEach((x,i)=>{if(!x&&i<S.max)S.seats[i]=bot(i+(Math.random()*6|0))});else S.seats.forEach((x,i)=>{if(x&&!x.p)S.seats[i]=null});
  const on=[0,1,2,3].filter(i=>live(S,i));if(on.length<2){toast('Cần ít nhất 2 người thật, gửi mã bàn cho bạn nhé');return pub()}
  const used=new Set();S.seats.forEach(x=>{if(!x)return;if(!x.p){while(used.has(x.n))x.n=BN[(BN.indexOf(x.n)+1)%6]}used.add(x.n);if(x.c<S.stake*20)x.c=Math.max(x.p?5000:20000,S.stake*20)});
  Object.assign(S,{ph:'bao',h:[0,1,2,3].map(i=>live(S,i)?d.splice(0,10).sort((a,b)=>a-b):[]),tb:null,old:null,ps:[0,0,0,0],pl:[0,0,0,0],bd:[0,0,0,0],sam:-1,dl:[0,0,0,0],res:null,msg:'Ai báo sâm?'});
@@ -238,12 +238,12 @@ setInterval(tick,250);
 const int=(x,m)=>{x=Math.floor(Number(x));return x>=0&&x<=m?x:0},cl=a=>Array.isArray(a)?a.slice(0,10).map(x=>int(x,51)):[],four=f=>[0,1,2,3].map(f);
 const seatOf=x=>x&&typeof x==='object'?{p:x.p?String(x.p):null,q:x.q?String(x.q):null,n:String(x.n||'Khách').slice(0,12),a:four(i=>int(x.a?.[i],9)),c:int(x.c,1e9)}:null;
 const tbOf=x=>x&&typeof x==='object'?{s:int(x.s,3),c:cl(x.c)}:null;
-function clean(o){const seats=four(i=>seatOf(o.seats?.[i])),n=k=>four(i=>int(o[k]?.[i],2));return{v:int(o.v,1e9),ep:int(o.ep,1e9),ph:['wait','bao','play','end'].includes(o.ph)?o.ph:'wait',stake:int(o.stake,1e6),bots:o.bots?1:0,seats,h:four(i=>cl(o.h?.[i])),t:int(o.t,3),tb:tbOf(o.tb),old:tbOf(o.old),ps:n('ps'),pl:n('pl'),bd:n('bd'),sam:o.sam>=0?int(o.sam,3):-1,dl:four(i=>Number(o.dl?.[i])||0),last:o.last>=0?int(o.last,3):-1,msg:String(o.msg||'').slice(0,80),res:o.res?{w:int(o.res.w,3),tx:String(o.res.tx).slice(0,60)}:null}}
+function clean(o){const seats=four(i=>seatOf(o.seats?.[i])),n=k=>four(i=>int(o[k]?.[i],2));return{max:[2,3,4].includes(o.max)?o.max:4,v:int(o.v,1e9),ep:int(o.ep,1e9),ph:['wait','bao','play','end'].includes(o.ph)?o.ph:'wait',stake:int(o.stake,1e6),bots:o.bots?1:0,seats,h:four(i=>cl(o.h?.[i])),t:int(o.t,3),tb:tbOf(o.tb),old:tbOf(o.old),ps:n('ps'),pl:n('pl'),bd:n('bd'),sam:o.sam>=0?int(o.sam,3):-1,dl:four(i=>Number(o.dl?.[i])||0),last:o.last>=0?int(o.last,3):-1,msg:String(o.msg||'').slice(0,80),res:o.res?{w:int(o.res.w,3),tx:String(o.res.tx).slice(0,60)}:null}}
 function sync(ps){let ch=false;const has=id=>ps.some(p=>p.peer===id);
  S.seats.forEach((x,i)=>{if(x&&x.p&&!has(x.p)){if(S.ph==='bao'||S.ph==='play'){x.q=x.p;x.p=null}else S.seats[i]=null;S.msg=x.n+' rời bàn';ch=true}});
  S.seats.forEach(x=>{if(x&&!x.p&&x.q&&has(x.q)){x.p=x.q;x.q=null;S.msg=x.n+' quay lại bàn';ch=true}});
  if(S.ph==='wait'||S.ph==='end')for(const p of ps){if(p.kind!=='viewer'||!p.presence.n||S.seats.some(x=>x&&x.p===p.peer))continue;
-  let i=S.seats.findIndex(x=>!x);if(i<0)i=S.seats.findIndex(x=>!x.p);if(i<0)break;S.seats[i]=seatOf({...p.presence,p:p.peer});S.h[i]=[];S.dl[i]=0;S.msg=S.seats[i].n+' vào bàn';ch=true}
+  let i=S.seats.findIndex((x,j)=>j<S.max&&!x);if(i<0)i=S.seats.findIndex((x,j)=>j<S.max&&!x.p);if(i<0)break;S.seats[i]=seatOf({...p.presence,p:p.peer});S.h[i]=[];S.dl[i]=0;S.msg=S.seats[i].n+' vào bàn';ch=true}
  return ch}
 function heard({peers:ps}){if(!room)return;const mine=ps.find(p=>p.sameTab);if(!mine)return;myPeer=mine.peer;
  for(const p of ps){const s=p.presence.say;if(s&&seen['s'+p.peer]!==s.id){const first=!(('s'+p.peer)in seen)&&Date.now()-joinAt<2000&&!p.sameTab;seen['s'+p.peer]=s.id;if(!first)bubble(p.peer,s.m)}}
@@ -251,14 +251,15 @@ function heard({peers:ps}){if(!room)return;const mine=ps.find(p=>p.sameTab);if(!
  if(isHost){if(top&&(top.e>S.ep||(top.e===S.ep&&top.p<myPeer))){isHost=false;room.presence({st:null}).catch(()=>{});advert(true)}
   else{const ch=room.connected()&&sync(ps);let v=S.v;for(const p of ps){const a=p.presence.act;if(!a||p.sameTab||seen[p.peer]===a.id)continue;seen[p.peer]=a.id;const i=S.seats.findIndex(x=>x&&x.p===p.peer);if(i>=0&&a.k===tk())act(i,a)}if(ch&&S.v===v)pub();else draw();return}}
  if(top){const s=clean(top.st);if(!S||s.ep!==S.ep||s.v!==S.v){S=s;took()}else draw()}}
-function advert(off){lob?.presence({tbl:!off&&room&&isHost?{code:room.name.slice(4),n:S.seats.filter(x=>x&&x.p).length,stake:S.stake,host:P.n,ph:S.ph}:null}).catch(()=>{})}
+function advert(off){lob?.presence({tbl:!off&&room&&isHost?{code:room.name.slice(4),n:S.seats.filter(x=>x&&x.p).length,max:S.max,stake:S.stake,host:P.n,ph:S.ph}:null}).catch(()=>{})}
 async function enter(code,host){if(!lob)return;busy(true);try{room=await lob.join('sam-'+code);solo=false;isHost=host;S=null;seen={};key='';joinAt=Date.now();
   await room.presence({n:P.n,a:P.a,c:P.c,st:null,act:null});if(host)S=fresh(+$('stake').value);show(true);
   const err=()=>{if(room){toast('Mất kết nối bàn');leave()}};room.onPeers(heard,err);
   if(host){const w=setInterval(()=>{const m=room?.peers().find(p=>p.sameTab);if(!room||!isHost||S.v)clearInterval(w);else if(m)heard({peers:room.peers()})},300)}
  }catch(e){room=null;toast('Chưa vào được bàn, thử lại nhé')}busy(false)}
 function leave(){const r=room;room=null;S=null;isHost=solo=false;me=-1;advert(true);r?.leave().catch(()=>{});show(false);rooms()}
-function rooms(){const l=lob?lob.peers().filter(p=>!p.sameTab&&p.presence.tbl):[];$('rooms').innerHTML=l.map(p=>{const t=p.presence.tbl,c=String(t.code).replace(/\D/g,'').slice(0,4);return`<div class="room"><span><b>Bàn ${c}</b> của ${esc(String(t.host||'Khách').slice(0,12))}<br>${int(t.n,4)}/4 người, cược ${won(int(t.stake,1e6))}</span><button data-c="${c}">${int(t.n,4)>3?'Xem':'Vào'}</button></div>`}).join('')||(lob?'<p class="note">Chưa có bàn nào đang mở.</p>':'')}
+const cap=t=>[2,3,4].includes(t.max)?t.max:4;
+function rooms(){const l=lob?lob.peers().filter(p=>!p.sameTab&&p.presence.tbl):[];$('rooms').innerHTML=l.map(p=>{const t=p.presence.tbl,c=String(t.code).replace(/\D/g,'').slice(0,4);return`<div class="room"><span><b>Bàn ${c}</b> của ${esc(String(t.host||'Khách').slice(0,12))}<br>${int(t.n,4)}/${cap(t)} người, cược ${won(int(t.stake,1e6))}</span><button data-c="${c}">${int(t.n,4)>=cap(t)?'Xem':'Vào'}</button></div>`}).join('')||(lob?'<p class="note">Chưa có bàn nào đang mở.</p>':'')}
 function busy(b){$('mk').disabled=$('fast').disabled=$('jb').disabled=b||!lob}
 (async()=>{let r=null;const bad=()=>{lob=null;busy(false);$('net').textContent='Không vào được online ở đây. Kiểm tra mạng rồi tải lại trang; vẫn chơi với máy được.';rooms()};
  const w=setTimeout(()=>{if(!lob)bad()},12000);try{r=await window.claude?.use('room')}catch(e){}clearTimeout(w);if(!r)return bad();
@@ -267,7 +268,7 @@ function busy(b){$('mk').disabled=$('fast').disabled=$('jb').disabled=b||!lob}
 /* ---------- nhân vật ---------- */
 const HC=['#2b1a12','#7a3f16','#e0a021','#c9372c','#3c63c9'],SC=['#e23b32','#2f7de0','#ffb81f','#8a4fc4','#19a08a','#f27bab'];
 const OPT=[['Kiểu tóc',['Đầu nấm','Tóc dài','Dựng ngược','Hai búi']],['Màu tóc',['Đen','Nâu','Vàng','Đỏ','Xanh']],['Màu áo',['Đỏ','Xanh dương','Vàng','Tím','Lục','Hồng']],['Phụ kiện',['Không','Kính râm','Nón lá','Mũ lưỡi trai']]];
-let P={n:'Khách'+(10+Math.random()*90|0),a:[0,0,0,0],c:10000,snd:1};try{const o=JSON.parse(localStorage.samloc||'null');if(o)P={...P,...o}}catch(e){}
+let P={n:'Khách'+(10+Math.random()*90|0),a:[0,0,0,0],c:10000,snd:1,max:4};try{const o=JSON.parse(localStorage.samloc||'null');if(o)P={...P,...o}}catch(e){}
 function save(){try{localStorage.samloc=JSON.stringify(P)}catch(e){}$('xu').textContent='Đang có '+won(P.c)+' (tiền ảo)'}
 function face(a){const h=HC[a[1]%5],s=SC[a[2]%6],k=a[0]%4,x=a[3]%4;return`<path d="M26 110q-2-34 24-34t24 34z" fill="${s}" stroke="#3b1f0c" stroke-width="2.5"/><path d="M54 77q21 3 20 33H62q2-20-8-33z" fill="#0002"/><path d="M42 77q8 9 16 0" fill="#ffd9b0" stroke="#3b1f0c" stroke-width="2"/>
 ${k===1?`<path d="M14 44q-4 42 12 46h48q16-4 12-46z" fill="${h}" stroke="#3b1f0c" stroke-width="2.5"/>`:''}${k===3?`<circle cx="17" cy="24" r="12" fill="${h}" stroke="#3b1f0c" stroke-width="2.5"/><circle cx="83" cy="24" r="12" fill="${h}" stroke="#3b1f0c" stroke-width="2.5"/>`:''}
@@ -279,6 +280,7 @@ ${x===2?'<path d="M4 34L50 1l46 33q-46 14-92 0z" fill="#f2d58a" stroke="#3b1f0c"
 const svg=a=>`<svg viewBox="0 0 100 110" aria-hidden="true">${face(a)}</svg>`;
 $('opts').innerHTML=OPT.map((o,i)=>`<label for="o${i}">${o[0]}<select id="o${i}">${o[1].map((t,j)=>`<option value="${j}">${t}</option>`).join('')}</select></label>`).join('');
 function pv(){$('pv').innerHTML=face(P.a)}OPT.forEach((_,i)=>{$('o'+i).value=P.a[i];$('o'+i).onchange=e=>{P.a[i]=+e.target.value;pv();save()}});
+if(![2,3,4].includes(P.max))P.max=4;$('mx4').value=P.max;$('mx4').onchange=e=>{P.max=+e.target.value;save()};
 $('nm').value=P.n;$('nm').oninput=e=>{P.n=e.target.value.trim()||'Khách';save()};pv();save();
 /* ---------- vẽ bàn ---------- */
 const sel=new Set(),bub={};let srt=0;
@@ -289,9 +291,9 @@ const tag=(x,i)=>`<div class="tag"><b>${esc(x.n)}${x.p?'':' (máy)'}</b>${won(x.
 let hk='';
 function draw(){if(!S)return;const base=me<0?0:me;
  $('ttl').textContent=(solo?'Chơi với máy':'Bàn '+(room?room.name.slice(4):''))+', cược '+won(S.stake)+(me<0?' (đang xem)':'');
- $('seats').innerHTML=[1,2,3].map(k=>{const i=(base+k)%4,x=S.seats[i];return x?`<div class="seat s${k} ${isOn(i)?'on':''} ${S.ps[i]?'out':''}">${svg(x.a)}${S.h[i].length&&S.ph!=='wait'?`<span class="cnt ${S.h[i].length===1?'one':''}">${S.h[i].length}</span>`:''}${tag(x,i)}${bubOf(x)}</div>`:`<div class="seat s${k}" style="padding-top:60px"><div class="tag">Ghế trống</div></div>`}).join('');
+ $('seats').innerHTML=[[2],[1,3],[1,2,3]][S.max-2].map((k,j)=>{const i=(base+j+1)%S.max,x=S.seats[i];return x?`<div class="seat s${k} ${isOn(i)?'on':''} ${S.ps[i]?'out':''}">${svg(x.a)}${S.h[i].length&&S.ph!=='wait'?`<span class="cnt ${S.h[i].length===1?'one':''}">${S.h[i].length}</span>`:''}${tag(x,i)}${bubOf(x)}</div>`:`<div class="seat s${k}" style="padding-top:60px"><div class="tag">Ghế trống</div></div>`}).join('');
  const m=S.seats[base],w=$('who');w.className='who '+(m&&isOn(base)?'on':'');w.innerHTML=m?svg(m.a)+tag(m,base)+bubOf(m):'';
- const t=S.tb||S.old;$('mid').innerHTML=(S.ph==='wait'?`<div id="msg">${solo?'':'Mã bàn: <b>'+esc(room.name.slice(4))+'</b><br>'}${S.seats.filter(x=>x&&x.p).length}/4 người đã vào</div>`:'')+(t&&S.ph!=='wait'?`<div class="cards ${S.tb?'':'old'}">${t.c.slice().sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>`:'')+(S.msg?`<div id="msg">${esc(S.msg)}</div>`:'');
+ const t=S.tb||S.old;$('mid').innerHTML=(S.ph==='wait'?`<div id="msg">${solo?'':'Mã bàn: <b>'+esc(room.name.slice(4))+'</b><br>'}${S.seats.filter(x=>x&&x.p).length}/${S.max} người đã vào</div>`:'')+(t&&S.ph!=='wait'?`<div class="cards ${S.tb?'':'old'}">${t.c.slice().sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>`:'')+(S.msg?`<div id="msg">${esc(S.msg)}</div>`:'');
  let h=me<0?[]:S.h[me].slice();for(const c of sel)if(!h.includes(c))sel.delete(c);
  if(srt){const n={};h.forEach(c=>n[rk(c)]=(n[rk(c)]||0)+1);h.sort((a,b)=>n[rk(b)]-n[rk(a)]||a-b)}
  const k=h.join()+'|'+[...sel];if(k!==hk){hk=k;const f=document.activeElement?.dataset?.k;$('hand').innerHTML=h.map(c=>card(c,1)).join('');if(f)$('hand').querySelector(`[data-k="${f}"]`)?.focus()}
@@ -341,7 +343,7 @@ let tt;function toast(m){const x=$('toast');x.textContent=m;x.hidden=false;clear
 function show(g){$('lobby').hidden=g;$('game').hidden=!g;hk='';chat(false);if(g){$('seats').innerHTML=$('hand').innerHTML=$('act').innerHTML='';$('who').innerHTML='';$('end').hidden=true;$('ttl').textContent='Đang vào bàn…';$('mid').innerHTML=''}}
 function startSolo(old){solo=isHost=true;room=null;myPeer='me';key='';show(true);if(old){S=clean(old);took();return}S=fresh(+$('stake').value);S.bots=1;S.seats[0]=seatOf({...P,p:'me'});deal()}
 $('solo').onclick=()=>startSolo();$('mk').onclick=()=>enter(String(1000+Math.random()*9000|0),true);
-$('fast').onclick=()=>{const l=lob?lob.peers().filter(p=>!p.sameTab&&/^\d{4}$/.test(p.presence.tbl?.code)&&int(p.presence.tbl.n,4)<4).sort((a,b)=>int(b.presence.tbl.n,4)-int(a.presence.tbl.n,4)):[];if(l[0])enter(l[0].presence.tbl.code,false);else{toast('Chưa có bàn nào, mở bàn mới chờ người');$('mk').click()}};
+$('fast').onclick=()=>{const l=lob?lob.peers().filter(p=>!p.sameTab&&/^\d{4}$/.test(p.presence.tbl?.code)&&int(p.presence.tbl.n,4)<cap(p.presence.tbl)).sort((a,b)=>(cap(b.presence.tbl)===P.max)-(cap(a.presence.tbl)===P.max)||int(b.presence.tbl.n,4)-int(a.presence.tbl.n,4)):[];if(l[0])enter(l[0].presence.tbl.code,false);else{toast('Chưa có bàn nào, mở bàn mới chờ người');$('mk').click()}};
 $('jf').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim();/^\d{4}$/.test(c)?enter(c,false):toast('Mã bàn gồm 4 số')};
 let armed=0;$('exit').onclick=()=>{if(S&&(S.ph==='play'||S.ph==='bao')&&Date.now()-armed>3000){armed=Date.now();return toast('Đang chơi dở, bấm lần nữa để rời')}armed=0;leave()};
 {const H=window.claude?.hot;H?.snapshot?.(()=>solo&&S?{solo:JSON.parse(JSON.stringify(S))}:{});H?.ready?.(d=>{if(d?.solo)startSolo(d.solo)})}
